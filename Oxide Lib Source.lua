@@ -1,7 +1,3 @@
---[[ Credits
-    Matas#3535 @matas - Created UI
-    bored#9316 @wally hub user - Helped make library
-]]
 -- // Variables
 local cloneref = cloneref or function(obj) return obj end
 local ws = cloneref(game:GetService("Workspace"))
