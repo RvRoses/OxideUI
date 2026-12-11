@@ -50,6 +50,7 @@ local Library = {
     DependencyBoxes = {},
     Signals = {},
     ScreenGui = ScreenGui,
+    OnUnloadCallback = nil,
 }
 
 local RainbowStep = 0
@@ -346,18 +347,18 @@ function Library:GiveSignal(Signal)
     table.insert(Library.Signals, Signal)
 end
 
+function Library:OnUnload(Callback)
+    Library.OnUnloadCallback = Callback
+end
+
 function Library:Unload()
     for idx = #Library.Signals, 1, -1 do
         table.remove(Library.Signals, idx):Disconnect()
     end
-    if Library.OnUnload then
-        Library.OnUnload()
+    if Library.OnUnloadCallback then
+        Library.OnUnloadCallback()
     end
     ScreenGui:Destroy()
-end
-
-function Library:OnUnload(Callback)
-    Library.OnUnload = Callback
 end
 
 Library:GiveSignal(ScreenGui.DescendantRemoving:Connect(function(Instance)
