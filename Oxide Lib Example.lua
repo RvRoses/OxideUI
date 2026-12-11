@@ -15,8 +15,7 @@ local function spawn_loop(interval, callback)
     end)
 end
 
--- Replace the URL with your hosted Oxide Lib Source.lua (or loadfile("Oxide Lib Source.lua")())
-local library, pointers = loadstring(game:HttpGet("https://raw.githubusercontent.com/your-repo/Oxide/main/Oxide%20Lib%20Source.lua"))()
+local library, pointers = loadstring(game:HttpGet("https://raw.githubusercontent.com/RvRoses/OxideUI/main/Oxide%20Lib%20Source.lua"))()
 do
     local window = library:New({name = "Oxide", size = Vector2.new(555, 610), Accent = Color3.fromRGB(192, 118, 227)})
 
