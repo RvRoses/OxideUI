@@ -1,4 +1,4 @@
--- Oxide UI Library (Modernized Linoria)
+-- Oxide UI Library (Linoria + Oxide)
 local cloneref = cloneref or function(obj) return obj end
 local InputService = cloneref(game:GetService('UserInputService'));
 local TextService = cloneref(game:GetService('TextService'));
@@ -37,15 +37,15 @@ local Library = {
 
     HudRegistry = {};
 
-    FontColor = Color3.fromRGB(242, 243, 247);
-    MainColor = Color3.fromRGB(24, 24, 30);
-    BackgroundColor = Color3.fromRGB(16, 16, 20);
+    FontColor = Color3.fromRGB(245, 245, 248);
+    MainColor = Color3.fromRGB(26, 26, 32);
+    BackgroundColor = Color3.fromRGB(18, 18, 22);
     AccentColor = Color3.fromRGB(124, 92, 255);
-    OutlineColor = Color3.fromRGB(44, 44, 54);
-    RiskColor = Color3.fromRGB(244, 63, 94),
+    OutlineColor = Color3.fromRGB(48, 48, 58);
+    RiskColor = Color3.fromRGB(255, 65, 85),
 
-    Black = Color3.fromRGB(10, 10, 14);
-    Font = Enum.Font.GothamMedium,
+    Black = Color3.new(0, 0, 0);
+    Font = Enum.Font.Code,
 
     OpenedFrames = {};
     DependencyBoxes = {};
@@ -140,14 +140,25 @@ function Library:Create(Class, Properties)
     return _Instance;
 end;
 
-function Library:ApplyTextStroke(Inst)
-    Inst.TextStrokeTransparency = 1;
+function Library:ApplyFadeGradient(Parent, TopShade, BottomShade, Rotation)
+    return Library:Create('UIGradient', {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(TopShade or 255, TopShade or 255, TopShade or 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(BottomShade or 190, BottomShade or 190, BottomShade or 190)),
+        });
+        Rotation = Rotation or 90;
+        Parent = Parent;
+    });
 end;
 
-function Library:AddCorner(Parent, Radius)
-    return Library:Create('UICorner', {
-        CornerRadius = UDim.new(0, Radius or 4);
-        Parent = Parent;
+function Library:ApplyTextStroke(Inst)
+    Inst.TextStrokeTransparency = 1;
+
+    Library:Create('UIStroke', {
+        Color = Color3.new(0, 0, 0);
+        Thickness = 1;
+        LineJoinMode = Enum.LineJoinMode.Miter;
+        Parent = Inst;
     });
 end;
 
@@ -156,9 +167,11 @@ function Library:CreateLabel(Properties, IsHud)
         BackgroundTransparency = 1;
         Font = Library.Font;
         TextColor3 = Library.FontColor;
-        TextSize = 14;
-        TextStrokeTransparency = 1;
+        TextSize = 16;
+        TextStrokeTransparency = 0;
     });
+
+    Library:ApplyTextStroke(_Instance);
 
     Library:AddToRegistry(_Instance, {
         TextColor3 = 'FontColor';
@@ -209,7 +222,6 @@ function Library:AddToolTip(InfoStr, HoverInstance)
 
         Visible = false,
     })
-    Library:AddCorner(Tooltip, 4);
 
     local Label = Library:CreateLabel({
         Position = UDim2.fromOffset(3, 1),
@@ -261,32 +273,26 @@ end
 function Library:OnHighlight(HighlightInstance, Instance, Properties, PropertiesDefault)
     HighlightInstance.MouseEnter:Connect(function()
         local Reg = Library.RegistryMap[Instance];
-        local Goals = {};
 
         for Property, ColorIdx in next, Properties do
-            Goals[Property] = Library[ColorIdx] or ColorIdx;
+            Instance[Property] = Library[ColorIdx] or ColorIdx;
 
             if Reg and Reg.Properties[Property] then
                 Reg.Properties[Property] = ColorIdx;
             end;
         end;
-
-        TweenService:Create(Instance, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), Goals):Play();
     end)
 
     HighlightInstance.MouseLeave:Connect(function()
         local Reg = Library.RegistryMap[Instance];
-        local Goals = {};
 
         for Property, ColorIdx in next, PropertiesDefault do
-            Goals[Property] = Library[ColorIdx] or ColorIdx;
+            Instance[Property] = Library[ColorIdx] or ColorIdx;
 
             if Reg and Reg.Properties[Property] then
                 Reg.Properties[Property] = ColorIdx;
             end;
         end;
-
-        TweenService:Create(Instance, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), Goals):Play();
     end)
 end;
 
@@ -1867,8 +1873,7 @@ do
             Parent = ToggleOuter;
         });
 
-        Library:AddCorner(ToggleOuter, 3);
-        Library:AddCorner(ToggleInner, 3);
+        Library:ApplyFadeGradient(ToggleInner, 255, 195);
 
         Library:AddToRegistry(ToggleInner, {
             BackgroundColor3 = 'MainColor';
@@ -1914,13 +1919,8 @@ do
         end
 
         function Toggle:Display()
-            local TargetBg = Toggle.Value and Library.AccentColor or Library.MainColor;
-            local TargetBorder = Toggle.Value and Library.AccentColorDark or Library.OutlineColor;
-
-            TweenService:Create(ToggleInner, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                BackgroundColor3 = TargetBg;
-                BorderColor3 = TargetBorder;
-            }):Play();
+            ToggleInner.BackgroundColor3 = Toggle.Value and Library.AccentColor or Library.MainColor;
+            ToggleInner.BorderColor3 = Toggle.Value and Library.AccentColorDark or Library.OutlineColor;
 
             Library.RegistryMap[ToggleInner].Properties.BackgroundColor3 = Toggle.Value and 'AccentColor' or 'MainColor';
             Library.RegistryMap[ToggleInner].Properties.BorderColor3 = Toggle.Value and 'AccentColorDark' or 'OutlineColor';
@@ -2032,9 +2032,6 @@ do
             Parent = SliderOuter;
         });
 
-        Library:AddCorner(SliderOuter, 3);
-        Library:AddCorner(SliderInner, 3);
-
         Library:AddToRegistry(SliderInner, {
             BackgroundColor3 = 'MainColor';
             BorderColor3 = 'OutlineColor';
@@ -2047,6 +2044,8 @@ do
             ZIndex = 7;
             Parent = SliderInner;
         });
+
+        Library:ApplyFadeGradient(Fill, 255, 185);
 
         Library:AddToRegistry(Fill, {
             BackgroundColor3 = 'AccentColor';
@@ -2985,11 +2984,13 @@ function Library:CreateWindow(...)
 
     local Window = {
         Tabs = {};
+        UIMode = Config.UIMode or 'Tabbed';
+        DropdownPanels = {};
     };
 
     local Outer = Library:Create('Frame', {
         AnchorPoint = Config.AnchorPoint,
-        BackgroundColor3 = Library.Black;
+        BackgroundColor3 = Color3.new(0, 0, 0);
         BorderSizePixel = 0;
         Position = Config.Position,
         Size = Config.Size,
@@ -2997,14 +2998,16 @@ function Library:CreateWindow(...)
         ZIndex = 1;
         Parent = ScreenGui;
     });
-    Library:AddCorner(Outer, 6);
 
-    local WindowScale = Library:Create('UIScale', {
-        Scale = 0.96;
-        Parent = Outer;
+    local DropdownContainer = Library:Create('Frame', {
+        BackgroundTransparency = 1;
+        Size = UDim2.fromScale(1, 1);
+        Visible = false;
+        ZIndex = 1;
+        Parent = ScreenGui;
     });
 
-    Library:MakeDraggable(Outer, 28);
+    Library:MakeDraggable(Outer, 25);
 
     local Inner = Library:Create('Frame', {
         BackgroundColor3 = Library.MainColor;
@@ -3015,7 +3018,8 @@ function Library:CreateWindow(...)
         ZIndex = 1;
         Parent = Outer;
     });
-    Library:AddCorner(Inner, 5);
+
+    Library:ApplyFadeGradient(Inner, 255, 200);
 
     Library:AddToRegistry(Inner, {
         BackgroundColor3 = 'MainColor';
@@ -3040,8 +3044,6 @@ function Library:CreateWindow(...)
         Parent = Inner;
     });
 
-    Library:AddCorner(MainSectionOuter, 4);
-
     Library:AddToRegistry(MainSectionOuter, {
         BackgroundColor3 = 'BackgroundColor';
         BorderColor3 = 'OutlineColor';
@@ -3056,6 +3058,8 @@ function Library:CreateWindow(...)
         ZIndex = 1;
         Parent = MainSectionOuter;
     });
+
+    Library:ApplyFadeGradient(MainSectionInner, 255, 195);
 
     Library:AddToRegistry(MainSectionInner, {
         BackgroundColor3 = 'BackgroundColor';
@@ -3086,7 +3090,7 @@ function Library:CreateWindow(...)
     });
     
 
-    Library:AddCorner(TabContainer, 4);
+    Library:ApplyFadeGradient(TabContainer, 255, 195);
 
     Library:AddToRegistry(TabContainer, {
         BackgroundColor3 = 'MainColor';
@@ -3099,21 +3103,158 @@ function Library:CreateWindow(...)
 
     function Window:AddTab(Name)
         local Tab = {
+            Name = Name;
             Groupboxes = {};
+            GroupboxList = {};
             Tabboxes = {};
         };
 
-        local TabButtonWidth = Library:GetTextBounds(Name, Library.Font, 14);
+        local PanelIdx = #Window.DropdownPanels + 1;
+        local PanelWidth = 215;
+        local PanelMaxHeight = 520;
+        local PanelCollapsed = false;
+
+        local PanelOuter = Library:Create('Frame', {
+            BackgroundColor3 = Library.BackgroundColor;
+            BackgroundTransparency = 0.08;
+            BorderSizePixel = 0;
+            Position = UDim2.fromOffset(24 + ((PanelIdx - 1) * (PanelWidth + 14)), 42);
+            Size = UDim2.fromOffset(PanelWidth, 120);
+            ClipsDescendants = true;
+            ZIndex = 2;
+            Parent = DropdownContainer;
+        });
+        Library:ApplyFadeGradient(PanelOuter, 255, 170);
+
+        local PanelStroke = Library:Create('UIStroke', {
+            Color = Color3.new(1, 1, 1);
+            Thickness = 1;
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
+            Parent = PanelOuter;
+        });
+        local PanelStrokeGrad = Library:Create('UIGradient', {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Library.AccentColor),
+                ColorSequenceKeypoint.new(1, Library.AccentColorDark),
+            });
+            Rotation = 90;
+            Parent = PanelStroke;
+        });
+        Library:AddToRegistry(PanelOuter, { BackgroundColor3 = 'BackgroundColor' });
+        Library:AddToRegistry(PanelStrokeGrad, {
+            Color = function()
+                return ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Library.AccentColor),
+                    ColorSequenceKeypoint.new(1, Library.AccentColorDark),
+                });
+            end
+        });
+
+        Library:MakeDraggable(PanelOuter, 26);
+
+        local PanelHeader = Library:Create('Frame', {
+            BackgroundColor3 = Library.MainColor;
+            BackgroundTransparency = 0.15;
+            BorderSizePixel = 0;
+            Size = UDim2.new(1, 0, 0, 24);
+            ZIndex = 3;
+            Parent = PanelOuter;
+        });
+        Library:ApplyFadeGradient(PanelHeader, 255, 190);
+        Library:AddToRegistry(PanelHeader, { BackgroundColor3 = 'MainColor' });
+
+        local PanelAccentLine = Library:Create('Frame', {
+            BackgroundColor3 = Library.AccentColor;
+            BorderSizePixel = 0;
+            Position = UDim2.new(0, 0, 1, -1);
+            Size = UDim2.new(1, 0, 0, 1);
+            ZIndex = 4;
+            Parent = PanelHeader;
+        });
+        Library:AddToRegistry(PanelAccentLine, { BackgroundColor3 = 'AccentColor' });
+
+        local PanelTitle = Library:CreateLabel({
+            Position = UDim2.fromOffset(8, 0);
+            Size = UDim2.new(1, -28, 1, 0);
+            Text = Name:lower();
+            TextSize = 14;
+            TextXAlignment = Enum.TextXAlignment.Left;
+            ZIndex = 4;
+            Parent = PanelHeader;
+        });
+
+        local CollapseBtn = Library:Create('TextButton', {
+            BackgroundTransparency = 1;
+            Position = UDim2.new(1, -22, 0, 0);
+            Size = UDim2.fromOffset(22, 24);
+            Font = Library.Font;
+            Text = '-';
+            TextColor3 = Library.FontColor;
+            TextSize = 14;
+            ZIndex = 5;
+            Parent = PanelHeader;
+        });
+        Library:AddToRegistry(CollapseBtn, { TextColor3 = 'FontColor' });
+
+        local PanelContent = Library:Create('ScrollingFrame', {
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Position = UDim2.fromOffset(4, 28);
+            Size = UDim2.new(1, -8, 1, -32);
+            CanvasSize = UDim2.new(0, 0, 0, 0);
+            ScrollBarThickness = 2;
+            ScrollBarImageColor3 = Library.AccentColor;
+            ZIndex = 3;
+            Parent = PanelOuter;
+        });
+        Library:AddToRegistry(PanelContent, { ScrollBarImageColor3 = 'AccentColor' });
+
+        local PanelLayout = Library:Create('UIListLayout', {
+            Padding = UDim.new(0, 6);
+            FillDirection = Enum.FillDirection.Vertical;
+            SortOrder = Enum.SortOrder.LayoutOrder;
+            HorizontalAlignment = Enum.HorizontalAlignment.Center;
+            Parent = PanelContent;
+        });
+
+        local function UpdatePanelHeight()
+            local contentH = PanelLayout.AbsoluteContentSize.Y;
+            PanelContent.CanvasSize = UDim2.fromOffset(0, contentH + 4);
+            if not PanelCollapsed then
+                local targetH = math.clamp(contentH + 34, 48, PanelMaxHeight);
+                PanelOuter.Size = UDim2.fromOffset(PanelWidth, targetH);
+            end
+        end
+
+        PanelLayout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(UpdatePanelHeight);
+
+        CollapseBtn.MouseButton1Click:Connect(function()
+            PanelCollapsed = not PanelCollapsed;
+            CollapseBtn.Text = PanelCollapsed and '+' or '-';
+            local targetH = PanelCollapsed and 24 or math.clamp(PanelLayout.AbsoluteContentSize.Y + 34, 48, PanelMaxHeight);
+            TweenService:Create(PanelOuter, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Size = UDim2.fromOffset(PanelWidth, targetH);
+            }):Play();
+        end);
+
+        Tab.DropdownPanel = {
+            Outer = PanelOuter;
+            Content = PanelContent;
+            Update = UpdatePanelHeight;
+        };
+        table.insert(Window.DropdownPanels, Tab.DropdownPanel);
+
+        local TabButtonWidth = Library:GetTextBounds(Name, Library.Font, 16);
 
         local TabButton = Library:Create('Frame', {
             BackgroundColor3 = Library.BackgroundColor;
             BorderColor3 = Library.OutlineColor;
-            Size = UDim2.new(0, TabButtonWidth + 18, 1, 0);
+            Size = UDim2.new(0, TabButtonWidth + 8 + 4, 1, 0);
             ZIndex = 1;
             Parent = TabArea;
         });
 
-        Library:AddCorner(TabButton, 3);
+        Library:ApplyFadeGradient(TabButton, 255, 195);
 
         Library:AddToRegistry(TabButton, {
             BackgroundColor3 = 'BackgroundColor';
@@ -3235,8 +3376,6 @@ function Library:CreateWindow(...)
                 Parent = Info.Side == 1 and LeftSide or RightSide;
             });
 
-            Library:AddCorner(BoxOuter, 4);
-
             Library:AddToRegistry(BoxOuter, {
                 BackgroundColor3 = 'BackgroundColor';
                 BorderColor3 = 'OutlineColor';
@@ -3304,6 +3443,11 @@ function Library:CreateWindow(...)
                 BoxOuter.Size = UDim2.new(1, 0, 0, 20 + Size + 2 + 2);
             end;
 
+            Library:ApplyFadeGradient(BoxInner, 255, 195);
+
+            Groupbox.BoxOuter = BoxOuter;
+            Groupbox.BoxInner = BoxInner;
+            Groupbox.OriginalParent = Info.Side == 1 and LeftSide or RightSide;
             Groupbox.Container = Container;
             setmetatable(Groupbox, BaseGroupbox);
 
@@ -3311,6 +3455,12 @@ function Library:CreateWindow(...)
             Groupbox:Resize();
 
             Tab.Groupboxes[Info.Name] = Groupbox;
+            table.insert(Tab.GroupboxList, Groupbox);
+
+            if Window.UIMode == 'Dropdown' then
+                BoxOuter.Parent = Tab.DropdownPanel.Content;
+                Tab.DropdownPanel.Update();
+            end
 
             return Groupbox;
         end;
@@ -3550,6 +3700,30 @@ function Library:CreateWindow(...)
     local Toggled = false;
     local Fading = false;
 
+    function Window:SetUIMode(Mode)
+        if Mode ~= 'Tabbed' and Mode ~= 'Dropdown' then return end
+        Window.UIMode = Mode;
+
+        for _, Tab in next, Window.Tabs do
+            for _, Groupbox in next, Tab.GroupboxList do
+                if Mode == 'Dropdown' then
+                    Groupbox.BoxOuter.Parent = Tab.DropdownPanel.Content;
+                else
+                    Groupbox.BoxOuter.Parent = Groupbox.OriginalParent;
+                end
+                Groupbox:Resize();
+            end
+            if Mode == 'Dropdown' then
+                Tab.DropdownPanel.Update();
+            end
+        end
+
+        if Toggled then
+            Outer.Visible = (Mode == 'Tabbed');
+            DropdownContainer.Visible = (Mode == 'Dropdown');
+        end
+    end;
+
     function Library:Toggle()
         if Fading then
             return;
@@ -3560,60 +3734,61 @@ function Library:CreateWindow(...)
         Toggled = (not Toggled);
         ModalElement.Modal = Toggled;
 
+        local ActiveRoot = (Window.UIMode == 'Dropdown') and DropdownContainer or Outer;
+
         if Toggled then
-            Outer.Visible = true;
+            Outer.Visible = (Window.UIMode == 'Tabbed');
+            DropdownContainer.Visible = (Window.UIMode == 'Dropdown');
 
             task.spawn(function()
+                -- TODO: add cursor fade?
                 local State = InputService.MouseIconEnabled;
 
-                local Cursor = Drawing and Drawing.new('Triangle');
-                local CursorOutline = Drawing and Drawing.new('Triangle');
+                local Cursor = Drawing.new('Triangle');
+                Cursor.Thickness = 1;
+                Cursor.Filled = true;
+                Cursor.Visible = true;
 
-                if Cursor and CursorOutline then
-                    Cursor.Thickness = 1;
-                    Cursor.Filled = true;
-                    Cursor.Visible = true;
-
-                    CursorOutline.Thickness = 1;
-                    CursorOutline.Filled = false;
-                    CursorOutline.Color = Color3.new(0, 0, 0);
-                    CursorOutline.Visible = true;
-                end
+                local CursorOutline = Drawing.new('Triangle');
+                CursorOutline.Thickness = 1;
+                CursorOutline.Filled = false;
+                CursorOutline.Color = Color3.new(0, 0, 0);
+                CursorOutline.Visible = true;
 
                 while Toggled and ScreenGui.Parent do
-                    if Cursor and CursorOutline then
-                        InputService.MouseIconEnabled = false;
-                        local mPos = InputService:GetMouseLocation();
+                    InputService.MouseIconEnabled = false;
 
-                        Cursor.Color = Library.AccentColor;
-                        Cursor.PointA = Vector2.new(mPos.X, mPos.Y);
-                        Cursor.PointB = Vector2.new(mPos.X + 16, mPos.Y + 6);
-                        Cursor.PointC = Vector2.new(mPos.X + 6, mPos.Y + 16);
+                    local mPos = InputService:GetMouseLocation();
 
-                        CursorOutline.PointA = Cursor.PointA;
-                        CursorOutline.PointB = Cursor.PointB;
-                        CursorOutline.PointC = Cursor.PointC;
-                    end
+                    Cursor.Color = Library.AccentColor;
+
+                    Cursor.PointA = Vector2.new(mPos.X, mPos.Y);
+                    Cursor.PointB = Vector2.new(mPos.X + 16, mPos.Y + 6);
+                    Cursor.PointC = Vector2.new(mPos.X + 6, mPos.Y + 16);
+
+                    CursorOutline.PointA = Cursor.PointA;
+                    CursorOutline.PointB = Cursor.PointB;
+                    CursorOutline.PointC = Cursor.PointC;
+
                     RenderStepped:Wait();
                 end;
 
                 InputService.MouseIconEnabled = State;
 
-                if Cursor then pcall(function() if Cursor.Destroy then Cursor:Destroy() else Cursor:Remove() end end) end
-                if CursorOutline then pcall(function() if CursorOutline.Destroy then CursorOutline:Destroy() else CursorOutline:Remove() end end) end
+                pcall(function() if Cursor.Destroy then Cursor:Destroy() else Cursor:Remove() end end);
+                pcall(function() if CursorOutline.Destroy then CursorOutline:Destroy() else CursorOutline:Remove() end end);
             end);
         end;
 
-        local TweenEase = TweenInfo.new(FadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
-        TweenService:Create(WindowScale, TweenEase, { Scale = Toggled and 1 or 0.96 }):Play();
+        local FadeEase = TweenInfo.new(FadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 
-        for _, Desc in next, Outer:GetDescendants() do
+        for _, Desc in next, ActiveRoot:GetDescendants() do
             local Properties = {};
 
             if Desc:IsA('ImageLabel') then
                 table.insert(Properties, 'ImageTransparency');
                 table.insert(Properties, 'BackgroundTransparency');
-            elseif Desc:IsA('TextLabel') or Desc:IsA('TextBox') then
+            elseif Desc:IsA('TextLabel') or Desc:IsA('TextBox') or Desc:IsA('TextButton') then
                 table.insert(Properties, 'TextTransparency');
             elseif Desc:IsA('Frame') or Desc:IsA('ScrollingFrame') then
                 table.insert(Properties, 'BackgroundTransparency');
@@ -3637,13 +3812,14 @@ function Library:CreateWindow(...)
                     continue;
                 end;
 
-                TweenService:Create(Desc, TweenEase, { [Prop] = Toggled and Cache[Prop] or 1 }):Play();
+                TweenService:Create(Desc, FadeEase, { [Prop] = Toggled and Cache[Prop] or 1 }):Play();
             end;
         end;
 
         task.wait(FadeTime);
 
-        Outer.Visible = Toggled;
+        Outer.Visible = Toggled and (Window.UIMode == 'Tabbed');
+        DropdownContainer.Visible = Toggled and (Window.UIMode == 'Dropdown');
 
         Fading = false;
     end
