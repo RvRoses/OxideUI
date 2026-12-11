@@ -1,4 +1,3 @@
--- Oxide UI Library (informant.wtf + Linoria)
 local cloneref = cloneref or function(obj) return obj end
 local InputService = cloneref(game:GetService('UserInputService'))
 local TextService = cloneref(game:GetService('TextService'))
@@ -1964,7 +1963,8 @@ do
             BackgroundTransparency = 1,
             Size = UDim2.new(1, 0, 1, 0),
             Text = '',
-            ZIndex = 9,
+            ZIndex = 10,
+            Active = true,
             Parent = DropdownInner,
         })
 
@@ -2000,7 +2000,7 @@ do
         local ListOuter = Library:Create('Frame', {
             BackgroundColor3 = Color3.new(0, 0, 0),
             BorderColor3 = Color3.new(0, 0, 0),
-            ZIndex = 20,
+            ZIndex = 50,
             Visible = false,
             Parent = ScreenGui,
         })
@@ -2008,7 +2008,7 @@ do
         local function RecalculateListPosition()
             ListOuter.Position = UDim2.fromOffset(
                 DropdownOuter.AbsolutePosition.X,
-                DropdownOuter.AbsolutePosition.Y + DropdownOuter.Size.Y.Offset + 1
+                DropdownOuter.AbsolutePosition.Y + DropdownOuter.AbsoluteSize.Y + 1
             )
         end
 
@@ -2031,7 +2031,7 @@ do
             BorderMode = Enum.BorderMode.Inset,
             BorderSizePixel = 0,
             Size = UDim2.new(1, 0, 1, 0),
-            ZIndex = 21,
+            ZIndex = 51,
             Parent = ListOuter,
         })
         Library:AddToRegistry(ListInner, { BackgroundColor3 = 'MainColor', BorderColor3 = 'OutlineColor' })
@@ -2041,7 +2041,7 @@ do
             BorderSizePixel = 0,
             CanvasSize = UDim2.new(0, 0, 0, 0),
             Size = UDim2.new(1, 0, 1, 0),
-            ZIndex = 21,
+            ZIndex = 52,
             Parent = ListInner,
             TopImage = 'rbxasset://textures/ui/Scroll/scroll-middle.png',
             BottomImage = 'rbxasset://textures/ui/Scroll/scroll-middle.png',
@@ -2106,7 +2106,7 @@ do
                     BorderMode = Enum.BorderMode.Middle,
                     Size = UDim2.new(1, -1, 0, 20),
                     Text = '',
-                    ZIndex = 23,
+                    ZIndex = 53,
                     Active = true,
                     Parent = Scrolling,
                 })
@@ -2118,13 +2118,13 @@ do
                     TextSize = 14,
                     Text = Value,
                     TextXAlignment = Enum.TextXAlignment.Left,
-                    ZIndex = 25,
+                    ZIndex = 55,
                     Parent = Button,
                 })
 
                 Library:OnHighlight(Button, Button,
-                    { BorderColor3 = 'AccentColor', ZIndex = 24 },
-                    { BorderColor3 = 'OutlineColor', ZIndex = 23 }
+                    { BorderColor3 = 'AccentColor', ZIndex = 54 },
+                    { BorderColor3 = 'OutlineColor', ZIndex = 53 }
                 )
 
                 local selected = Info.Multi and Dropdown.Value[Value] or (Dropdown.Value == Value)
@@ -2135,9 +2135,7 @@ do
                     Library.RegistryMap[ButtonLabel].Properties.TextColor3 = selected and 'AccentColor' or 'FontColor'
                 end
 
-                Button.InputBegan:Connect(function(Input)
-                    if not Library:IsPrimaryInput(Input) then return end
-
+                Button.MouseButton1Click:Connect(function()
                     local nextSelected = not selected
                     if Dropdown:GetActiveValues() == 1 and (not nextSelected) and (not Info.AllowNull) then
                         return
@@ -2156,6 +2154,9 @@ do
 
                     Entry:UpdateButton()
                     Dropdown:Display()
+                    if not Info.Multi then
+                        Dropdown:CloseDropdown()
+                    end
                     Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
                     Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
                     Library:AttemptSave()
@@ -2177,11 +2178,17 @@ do
             Dropdown:BuildDropdownList()
         end
 
+        local justOpened = false
+
         function Dropdown:OpenDropdown()
             RecalculateListPosition()
             ListOuter.Visible = true
             Library.OpenedFrames[ListOuter] = true
             DropdownArrow.Rotation = 180
+            justOpened = true
+            task.delay(0.05, function()
+                justOpened = false
+            end)
         end
 
         function Dropdown:CloseDropdown()
@@ -2217,18 +2224,16 @@ do
             Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
         end
 
-        DropdownButton.InputBegan:Connect(function(Input)
-            if Library:IsPrimaryInput(Input) then
-                if ListOuter.Visible then
-                    Dropdown:CloseDropdown()
-                else
-                    Dropdown:OpenDropdown()
-                end
+        DropdownButton.MouseButton1Click:Connect(function()
+            if ListOuter.Visible then
+                Dropdown:CloseDropdown()
+            else
+                Dropdown:OpenDropdown()
             end
         end)
 
         Library:GiveSignal(InputService.InputBegan:Connect(function(Input)
-            if Library:IsPrimaryInput(Input) and ListOuter.Visible then
+            if Library:IsPrimaryInput(Input) and ListOuter.Visible and not justOpened then
                 local mPos = InputService:GetMouseLocation()
                 if not Library:IsPointInsideFrame(mPos, ListOuter) and not Library:IsPointInsideFrame(mPos, DropdownOuter) then
                     Dropdown:CloseDropdown()
