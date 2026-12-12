@@ -9,7 +9,6 @@ local RunService = cloneref(game:GetService('RunService'))
 local TweenService = cloneref(game:GetService('TweenService'))
 local RenderStepped = RunService.RenderStepped
 local LocalPlayer = Players.LocalPlayer or Players:GetPropertyChangedSignal('LocalPlayer'):Wait()
-local Mouse = LocalPlayer and LocalPlayer:GetMouse()
 
 local ProtectGui = protectgui or (syn and syn.protect_gui) or function() end
 local GuiParent = (gethui and gethui()) or CoreGui
@@ -103,8 +102,10 @@ function Library:SafeCallback(f, ...)
 end
 
 function Library:AttemptSave()
-    if Library.SaveManager then
-        Library.SaveManager:Save()
+    if Library.SaveManager and Library.SaveManager.Save then
+        pcall(function()
+            Library.SaveManager:Save()
+        end)
     end
 end
 
@@ -136,7 +137,7 @@ function Library:IsSecondaryInput(Input)
 end
 
 function Library:GetPointerPosition(Input)
-    if Input and Input.Position and (Input.UserInputType == Enum.UserInputType.Touch or Input.UserInputType == Enum.UserInputType.MouseMovement) then
+    if Input and Input.Position and (Input.UserInputType == Enum.UserInputType.Touch or Input.UserInputType.MouseMovement) then
         return Vector2.new(Input.Position.X, Input.Position.Y)
     end
     local loc = InputService:GetMouseLocation()
@@ -2856,6 +2857,11 @@ function Library:CreateWindow(...)
         })
         Library:AddToRegistry(frame, { ScrollBarImageColor3 = 'AccentColor' })
 
+        Library:Create('UIPadding', {
+            PaddingTop = UDim.new(0, 8),
+            Parent = frame,
+        })
+
         local layout = Library:Create('UIListLayout', {
             Padding = UDim.new(0, 8),
             FillDirection = Enum.FillDirection.Vertical,
@@ -2865,7 +2871,7 @@ function Library:CreateWindow(...)
         })
 
         layout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(function()
-            frame.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
+            frame.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 16)
         end)
 
         return frame
@@ -2955,6 +2961,11 @@ function Library:CreateWindow(...)
         })
         Library:AddToRegistry(PanelContent, { ScrollBarImageColor3 = 'AccentColor' })
 
+        Library:Create('UIPadding', {
+            PaddingTop = UDim.new(0, 8),
+            Parent = PanelContent,
+        })
+
         local PanelLayout = Library:Create('UIListLayout', {
             Padding = UDim.new(0, 8),
             FillDirection = Enum.FillDirection.Vertical,
@@ -2965,9 +2976,9 @@ function Library:CreateWindow(...)
 
         local function UpdatePanelHeight()
             local contentH = PanelLayout.AbsoluteContentSize.Y
-            PanelContent.CanvasSize = UDim2.fromOffset(0, contentH + 8)
+            PanelContent.CanvasSize = UDim2.fromOffset(0, contentH + 16)
             if not panelCollapsed then
-                PanelOuter.Size = UDim2.fromOffset(panelWidth, math.clamp(contentH + 36, 52, panelMaxHeight))
+                PanelOuter.Size = UDim2.fromOffset(panelWidth, math.clamp(contentH + 44, 52, panelMaxHeight))
             end
         end
 
@@ -2976,7 +2987,7 @@ function Library:CreateWindow(...)
         CollapseBtn.MouseButton1Click:Connect(function()
             panelCollapsed = not panelCollapsed
             CollapseBtn.Text = panelCollapsed and '+' or '-'
-            local targetH = panelCollapsed and 26 or math.clamp(PanelLayout.AbsoluteContentSize.Y + 36, 52, panelMaxHeight)
+            local targetH = panelCollapsed and 26 or math.clamp(PanelLayout.AbsoluteContentSize.Y + 44, 52, panelMaxHeight)
             TweenService:Create(PanelOuter, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                 Size = UDim2.fromOffset(panelWidth, targetH),
             }):Play()
@@ -3032,8 +3043,8 @@ function Library:CreateWindow(...)
             Parent = TabContainer,
         })
 
-        local LeftSide = CreateSideFrame(TabFrame, UDim2.new(0, 7, 0, 7), UDim2.new(0.5, -10, 1, -14))
-        local RightSide = CreateSideFrame(TabFrame, UDim2.new(0.5, 5, 0, 7), UDim2.new(0.5, -10, 1, -14))
+        local LeftSide = CreateSideFrame(TabFrame, UDim2.new(0, 7, 0, 2), UDim2.new(0.5, -10, 1, -4))
+        local RightSide = CreateSideFrame(TabFrame, UDim2.new(0.5, 5, 0, 2), UDim2.new(0.5, -10, 1, -4))
 
         function Tab:ShowTab()
             for _, OtherTab in next, Window.Tabs do
