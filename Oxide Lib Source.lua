@@ -1,4 +1,3 @@
--- Oxide UI Library (informant.wtf + Linoria)
 local cloneref = cloneref or function(obj) return obj end
 local InputService = cloneref(game:GetService('UserInputService'))
 local TextService = cloneref(game:GetService('TextService'))
